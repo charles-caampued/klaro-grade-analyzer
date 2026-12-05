@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="eyebrow">Create an account</div>
+    <h1>Join Klaro</h1>
+    <div class="segmented" role="group" aria-label="Account type" style="margin-bottom:18px">
+      <button type="button" data-role="student" aria-pressed="{{ 'true' if role != 'instructor' else 'false' }}">Student</button>
+      <button type="button" data-role="instructor" aria-pressed="{{ 'true' if role == 'instructor' else 'false' }}">Instructor</button>
+    </div>
+    <form id="register-form" novalidate>
+      <input type="hidden" name="role" value="{{ 'instructor' if role == 'instructor' else 'student' }}">
+      <fieldset style="border:0;padding:0;margin:0 0 4px">
+        <legend class="sr-only" style="position:absolute;left:-999px">Your name</legend>
+        <div class="form-row">
+          <div class="field"><label for="first_name">First name</label>
+            <input id="first_name" name="first_name" autocomplete="given-name" required></div>
+          <div class="field"><label for="middle_name">Middle name <span class="muted" style="font-weight:600">(optional)</span></label>
+            <input id="middle_name" name="middle_name" autocomplete="additional-name"></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:2fr 1fr">
+          <div class="field"><label for="last_name">Last name</label>
+            <input id="last_name" name="last_name" autocomplete="family-name" required></div>
+          <div class="field"><label for="suffix">Suffix</label>
+            <select id="suffix" name="suffix" autocomplete="honorific-suffix">
+              <option value="">None</option><option>Jr.</option><option>Sr.</option>
+              <option>II</option><option>III</option><option>IV</option><option>V</option>
+            </select></div>
+        </div>
+        <div class="hint" id="name-preview" aria-live="polite" style="margin:-6px 0 14px"></div>
+      </fieldset>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="student-only">
+        <div class="field">
+          <label for="student_no">Student number</label>
+          <input id="student_no" name="student_no" placeholder="2023-00123" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="access_code">Class access code</label>
+          <input id="access_code" name="access_code" placeholder="From your instructor" autocomplete="off" style="text-transform:uppercase">
+          <div class="hint">Required if your instructor already added you to a class. Otherwise optional.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <div class="hint">At least 8 characters, with letters and numbers.</div>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit">Create account</button>
+    </form>
+    <p class="small muted" style="margin-top:16px">Already registered? <a href="/login">Log in</a></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById("register-form");
+const roleInput = form.querySelector('[name="role"]');
+function setRole(role) {
+  roleInput.value = role;
+  document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === role)));
+  form.querySelector(".student-only").hidden = role !== "student";
+}
+document.querySelectorAll("[data-role]").forEach(b => b.addEventListener("click", () => setRole(b.dataset.role)));
+setRole(roleInput.value);
+const preview = document.getElementById("name-preview");
+function tidy(v) { return v.trim().split(/\s+/).filter(Boolean).map(w => (w === w.toLowerCase() || w === w.toUpperCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w).join(" "); }
+function updatePreview() {
+  const f = tidy(form.first_name.value), m = tidy(form.middle_name.value), l = tidy(form.last_name.value), s = form.suffix.value;
+  if (!f || !l) { preview.textContent = ""; return; }
+  const display = [f, m, l, s].filter(Boolean).join(" ");
+  const roster = `${l}, ` + [f, m ? m[0].toUpperCase() + "." : "", s].filter(Boolean).join(" ");
+  preview.textContent = roleInput.value === "student" ? `Shown as ${display} · class record: ${roster}` : `Shown as ${display}`;
+}
+["first_name", "middle_name", "last_name", "suffix"].forEach(n => form[n].addEventListener("input", updatePreview));
+document.querySelectorAll("[data-role]").forEach(b => b.addEventListener("click", updatePreview));
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const data = Klaro.formData(form);
+  if (data.role !== "student") { delete data.student_no; delete data.access_code; }
+  Klaro.withBusy(form.querySelector("button[type=submit]"), async () => {
+    try {
+      const res = await Klaro.api("POST", "/api/auth/register", data);
+      window.location = res.redirect;
+    } catch (err) { Klaro.showFormError(form, err.message); }
+  });
+});
+</script>
+{% endblock %}

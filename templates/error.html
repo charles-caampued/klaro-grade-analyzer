@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<div class="card empty" style="max-width:520px;margin:40px auto">
+  <div class="big-grade" style="font-size:3rem">{{ code }}</div>
+  <p>{{ message }}</p>
+  <a class="btn primary" href="{{ user.home_url() if user else '/' }}">Go back home</a>
+</div>
+{% endblock %}
