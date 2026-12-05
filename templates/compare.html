@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}AI slop vs engineered{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Section 9</div>
+    <h1>AI slop vs. engineered</h1>
+    <p class="muted" style="margin:0">The "before" is a one-prompt AI version accepted without review (kept in <code>ai-slop/</code>, never deployed). The "after" is the version in this system.</p>
+  </div>
+</div>
+
+{% for view in ('desktop', 'phone') %}
+<section class="card">
+  <h2>Main screen · {{ view }}</h2>
+  <div class="grid cols-2">
+    {% for side, label in (('slop', 'Before: AI slop'), ('after', 'After: engineered')) %}
+    <figure style="margin:0">
+      <figcaption class="small" style="font-weight:800;margin-bottom:6px">{{ label }}</figcaption>
+      {% if shots[side ~ '-' ~ view] %}
+        <img src="{{ url_for('static', filename='compare/' ~ side ~ '-' ~ view ~ '.png') }}" alt="{{ label }} on {{ view }}" style="width:100%;border:1px solid var(--line);border-radius:10px" loading="lazy">
+      {% else %}
+        <div class="empty" style="border:1px dashed var(--line);border-radius:10px">Add <code>static/compare/{{ side }}-{{ view }}.png</code></div>
+      {% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>Feature: CSV score import</h2>
+  <p class="small muted"><code>ai-slop/import_slop.py</code> vs <code>pipeline/</code>. Run <code>python -m unittest discover -s ai-slop -v</code> to see the slop version fail the same checks.</p>
+  <div class="table-wrap" style="max-height:none">
+    <table>
+      <thead><tr><th>Area</th><th>AI slop</th><th>Engineered</th></tr></thead>
+      <tbody>
+        <tr><td>Code structure</td><td>One 40-line function does reading, checking and saving</td><td>Six stage classes with one job each, run in order by <code>pipeline/run.py</code></td></tr>
+        <tr><td>Readability</td><td>Magic numbers, no names for steps</td><td>Named stages, rule classes and docstrings</td></tr>
+        <tr><td>Validation</td><td>None: negative, over-max and text scores go straight in</td><td>Four rule classes; every bad row is rejected with a row number and reason</td></tr>
+        <tr><td>Error handling</td><td>Crashes on a bad header or a non-number</td><td>Custom exceptions, friendly messages, failed stage stops the run and rolls back</td></tr>
+        <tr><td>Security</td><td>SQL built with f-strings (injection), hard-coded secret key</td><td><code>?</code> placeholders everywhere, secrets in <code>.env</code>, hashed passwords, owner checks</td></tr>
+        <tr><td>Accessibility</td><td>Placeholder-only inputs, low contrast, no focus styles</td><td>Labels, visible focus, live regions for results, keyboard-friendly table</td></tr>
+        <tr><td>Responsiveness</td><td>Fixed-width layout breaks on phones</td><td>Fluid grids; the class record scrolls inside its frame</td></tr>
+        <tr><td>Performance</td><td>One query per cell, recomputes everything for each row</td><td>Grades computed once per import in memory, then stored in one transaction</td></tr>
+        <tr><td>Tests</td><td>None</td><td>unittest suite: every stage (positive, negative, boundary), classes, exceptions, API, mocked APIs</td></tr>
+        <tr><td>Documentation</td><td>None</td><td>README, pipeline diagram, architecture page, endpoint table</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
