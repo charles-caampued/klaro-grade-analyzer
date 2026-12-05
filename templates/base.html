@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Klaro{% endblock %} · Klaro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="inner">
+      <a class="brand" href="{{ user.home_url() if user else '/' }}"><span class="brand-mark" aria-hidden="true"></span>Klaro</a>
+      <nav class="nav" aria-label="Main">
+        {% set path = request.path %}
+        {% if user and user.role == 'instructor' %}
+          <a href="/instructor" {% if path.startswith('/instructor') or path.startswith('/classes') %}aria-current="page"{% endif %}>Classes</a>
+          <a href="/pipeline" {% if path == '/pipeline' %}aria-current="page"{% endif %}>Pipeline</a>
+        {% elif user and user.role == 'student' %}
+          <a href="/student" {% if path.startswith('/student') %}aria-current="page"{% endif %}>My grades</a>
+        {% endif %}
+        <a href="/architecture">Architecture</a>
+        <a href="/compare" {% if path == '/compare' %}aria-current="page"{% endif %}>Compare</a>
+        {% if user %}
+          <a href="/logout" title="Signed in as {{ user.email }}">Log out</a>
+        {% else %}
+          <a href="/login" {% if path == '/login' %}aria-current="page"{% endif %}>Log in</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main id="main">{% block body %}<div class="page">{% block content %}{% endblock %}</div>{% endblock %}</main>
+  <div class="toast-region" id="toasts" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
