@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} stats{% endblock %}
+{% block content %}
+{% include "_class_head.html" %}
+{% if stats.count == 0 %}
+  <div class="card empty">No grades yet. Import scores or type them in the class record.</div>
+{% else %}
+<div class="grid tiles">
+  <div class="tile"><div class="label">Students graded</div><div class="value">{{ stats.count }}</div></div>
+  <div class="tile"><div class="label">Mean</div><div class="value">{{ '%.2f'|format(stats.mean) }}</div></div>
+  <div class="tile"><div class="label">Median</div><div class="value">{{ '%.2f'|format(stats.median) }}</div></div>
+  <div class="tile"><div class="label">Std. deviation</div><div class="value">{{ '%.2f'|format(stats.stdev) }}</div></div>
+  <div class="tile"><div class="label">Highest / lowest</div><div class="value">{{ '%.0f'|format(stats.highest) }}<span class="muted" style="font-size:1rem"> / {{ '%.0f'|format(stats.lowest) }}</span></div></div>
+  <div class="tile"><div class="label">Pass rate</div><div class="value">{{ '%g'|format(stats.pass_rate) }}%</div><div class="small muted">{{ stats.passed }} passed · {{ stats.failed }} failed</div></div>
+</div>
+
+<div class="grid cols-2" style="margin-top:16px;align-items:start">
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="margin:0">Grade distribution</h2>
+      <a class="btn small" href="/classes/{{ cls.id }}/report.csv">Download report (CSV)</a>
+    </div>
+    <p class="small muted">Chart image from QuickChart. If the service is down, the bars below are drawn here instead.</p>
+    <img id="chart" src="/classes/{{ cls.id }}/chart.png" alt="Bar chart of how many students got each transmuted grade" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line)" loading="lazy">
+    {% set top = stats.distribution.values()|max %}
+    <div id="chart-fallback" class="bar-chart" hidden>
+      <div class="alert warn small" style="margin:0 0 6px">The chart service is unavailable right now, so here is a simple version.</div>
+      {% for label, n in stats.distribution.items() %}
+        <div class="bar"><span>{{ label }}</span><span><span class="fill" style="width:{{ (n / top * 100) if top else 0 }}%;{% if label == '5.00' %}background:var(--danger){% endif %}"></span></span><span>{{ n }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Grade notices</h2>
+    <p class="small muted">Emails each student their computed and transmuted grade with a link to the breakdown.
+      {% if email_configured %}<span class="badge live">Email API live</span>{% else %}<span class="badge neutral">Email API not configured: notices are logged only</span>{% endif %}</p>
+    <button class="btn primary" id="send-notices">Send grade notices to all {{ stats.count }}</button>
+    <div class="table-wrap" style="margin-top:14px;max-height:280px">
+      <table>
+        <thead><tr><th>Student</th><th>Status</th><th>When (UTC)</th></tr></thead>
+        <tbody id="notice-rows">
+          {% for n in notices %}
+          <tr><td>{{ n.name }}</td><td><span class="badge {{ 'pass' if n.status == 'sent' else ('fail' if n.status == 'failed' else 'neutral') }}" title="{{ n.detail }}">{{ n.status }}</span></td><td class="small muted">{{ n.created_at }}</td></tr>
+          {% else %}
+          <tr><td colspan="3" class="empty">No notices sent yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const chart = document.getElementById("chart");
+if (chart) chart.addEventListener("error", () => { chart.hidden = true; document.getElementById("chart-fallback").hidden = false; });
+const send = document.getElementById("send-notices");
+if (send) send.addEventListener("click", () =>
+  Klaro.confirmThen("Send a grade notice to every graded student in this class?", () =>
+    Klaro.withBusy(send, async () => {
+      try {
+        const res = await Klaro.api("POST", "/api/classes/{{ cls.id }}/notices", {});
+        const r = res.result;
+        Klaro.toast(`Notices: ${r.sent} sent, ${r.simulated} logged, ${r.failed} failed.`);
+        setTimeout(() => location.reload(), 900);
+      } catch (err) { Klaro.toast(err.message, "error"); }
+    })));
+</script>
+{% endblock %}

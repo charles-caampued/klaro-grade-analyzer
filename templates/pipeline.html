@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Pipeline{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Processing pipeline</div>
+    <h1>From CSV to grades</h1>
+    <p class="muted" style="margin:0">Each stage is a subclass of <code>{{ base_class }}</code> that overrides <code>run()</code>. Run it from a terminal with <code>python -m pipeline.run</code>.</p>
+  </div>
+</div>
+
+<section class="card">
+  <pre class="mermaid">
+flowchart LR
+  A["Acquire<br/>CSV upload"] --> B["Validate<br/>rule classes"]
+  B -->|valid rows| C["Clean<br/>trim + dedupe"]
+  B -->|invalid rows| X["Rejected rows<br/>with reasons"]
+  C --> D["Process<br/>recursive grade + transmute"]
+  D --> E[("SQLite")]
+  E --> F["Serve<br/>REST API + CSV report"]
+  F --> G["Class record, stats<br/>+ QuickChart"]
+  F --> H["Grade notices<br/>Brevo email API"]
+  </pre>
+</section>
+
+{% if selected %}
+<section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+    <h2 style="margin:0">Run #{{ selected.id }} · {{ selected.code }} {{ selected.section }}</h2>
+    <span class="badge {{ 'pass' if selected.status == 'done' else 'fail' }}">{{ selected.status }}</span>
+  </div>
+  <p class="small muted">{{ selected.source }} · started {{ selected.started_at }} UTC · {{ selected.rows_in }} row(s) in, {{ selected.rows_out }} score(s) stored</p>
+  <div class="stages">
+    {% for s in stages %}
+    <div class="stage {{ s.status }}">
+      <div class="s-name">{{ loop.index }}. {{ s.stage }}</div>
+      <div class="small muted">{{ s.status }} · {{ '%.1f'|format(s.ms) }} ms</div>
+      <div class="small num">in {{ s.rows_in }} → out {{ s.rows_out }}</div>
+      <div class="small muted" style="margin-top:4px">{{ descriptions.get(s.stage, '') }}</div>
+      {% if s.status == 'failed' and s.message %}<div class="small" style="color:var(--danger)">{{ s.message }}</div>{% endif %}
+      {% if s.error_count %}
+      <details class="small"><summary>{{ s.error_count }} rejected</summary>
+        <ul class="errors">{% for e in s.errors[:40] %}<li>Row {{ e.row }}: {{ e.reason }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="card empty">No pipeline runs yet. Import a CSV on one of your classes.</div>
+{% endif %}
+
+<section class="card">
+  <h2>Recent runs</h2>
+  <div class="table-wrap" style="max-height:none">
+    <table>
+      <thead><tr><th>Run</th><th>Class</th><th>File</th><th>Status</th><th class="num">Rows in</th><th class="num">Scores stored</th><th>Started (UTC)</th></tr></thead>
+      <tbody>
+        {% for r in runs %}
+        <tr><td><a href="/pipeline?run={{ r.id }}">#{{ r.id }}</a></td><td>{{ r.code }} {{ r.section }}</td><td>{{ r.source }}</td>
+          <td><span class="badge {{ 'pass' if r.status == 'done' else 'fail' }}">{{ r.status }}</span></td>
+          <td class="num">{{ r.rows_in }}</td><td class="num">{{ r.rows_out }}</td><td class="small muted">{{ r.started_at }}</td></tr>
+        {% else %}<tr><td colspan="7" class="empty">No runs yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+</script>
+{% endblock %}

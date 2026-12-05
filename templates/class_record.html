@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} class record{% endblock %}
+{% block content %}
+{% include "_class_head.html" %}
+
+<details class="card" style="margin-bottom:16px">
+  <summary>Add a student</summary>
+  <form id="enroll-form" class="form-row" style="margin-top:12px" novalidate>
+    <div class="field"><label for="student_no">Student number</label><input id="student_no" name="student_no" placeholder="2023-00123" required></div>
+    <div class="field"><label for="sname">Name (Last, First)</label><input id="sname" name="name" placeholder="Dela Cruz, Juan" required></div>
+    <div class="field"><button class="btn primary" type="submit">Add to class</button></div>
+  </form>
+</details>
+
+{% if not assessments %}
+  <div class="card empty">No assessments yet. Add them on the <a href="/classes/{{ cls.id }}/criteria">Criteria</a> page, then import scores or type them here.</div>
+{% elif not roster %}
+  <div class="card empty">No students yet. Add one above or <a href="/classes/{{ cls.id }}/import">import a CSV</a>.</div>
+{% else %}
+<p class="small muted">Click a score to edit it. Changes save when you leave the cell and the grade updates right away. Leave a cell empty to clear it.</p>
+<div class="table-wrap">
+  <table id="record">
+    <thead>
+      <tr>
+        <th class="sticky" scope="col">Student</th>
+        {% for a in assessments %}
+          <th class="num" scope="col" title="{{ a.component_name }}">{{ a.title }}<br><span class="muted" style="font-weight:600">/{{ '%g'|format(a.max_score) }}</span></th>
+        {% endfor %}
+        <th class="num" scope="col">Grade %</th>
+        <th class="num" scope="col">Final</th>
+        <th scope="col">Remarks</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in roster %}
+      {% set g = grades.get(s.id) %}
+      <tr data-student="{{ s.id }}">
+        <th class="sticky" scope="row"><div>{{ s.name }}</div><div class="muted small num">{{ s.student_no }}</div></th>
+        {% for a in assessments %}
+          {% set raw = scores.get(s.id, {}).get(a.id) %}
+          <td class="num"><input class="score-input" inputmode="decimal" aria-label="{{ a.title }} score for {{ s.name }}"
+               data-assessment="{{ a.id }}" data-max="{{ a.max_score }}" value="{{ '%g'|format(raw) if raw is not none else '' }}"></td>
+        {% endfor %}
+        <td class="num" data-cell="initial">{{ '%.2f'|format(g.initial) if g else '—' }}</td>
+        <td class="num" data-cell="transmuted"><strong>{{ '%.2f'|format(g.transmuted) if g else '—' }}</strong></td>
+        <td data-cell="remarks">{% if g %}<span class="badge {{ 'pass' if g.remarks == 'PASSED' else 'fail' }}">{{ g.remarks }}</span>{% endif %}</td>
+        <td><button class="btn small danger" data-remove="{{ s.id }}" data-name="{{ s.name }}">Remove</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const classId = {{ cls.id }};
+const enroll = document.getElementById("enroll-form");
+enroll.addEventListener("submit", (e) => {
+  e.preventDefault();
+  Klaro.withBusy(enroll.querySelector("button"), async () => {
+    try {
+      await Klaro.api("POST", `/api/classes/${classId}/students`, Klaro.formData(enroll));
+      window.location.reload();
+    } catch (err) { Klaro.showFormError(enroll, err.message); }
+  });
+});
+
+function paintGrade(row, grade) {
+  row.querySelector('[data-cell="initial"]').textContent = grade ? grade.initial.toFixed(2) : "—";
+  row.querySelector('[data-cell="transmuted"]').innerHTML = grade ? `<strong>${grade.transmuted.toFixed(2)}</strong>` : "—";
+  const remarks = row.querySelector('[data-cell="remarks"]');
+  remarks.innerHTML = grade ? `<span class="badge ${grade.remarks === "PASSED" ? "pass" : "fail"}">${grade.remarks}</span>` : "";
+}
+
+document.querySelectorAll(".score-input").forEach((input) => {
+  input.dataset.saved = input.value;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") input.blur(); if (e.key === "Escape") { input.value = input.dataset.saved; input.blur(); } });
+  input.addEventListener("blur", async () => {
+    const value = input.value.trim();
+    if (value === input.dataset.saved) return;
+    const row = input.closest("tr");
+    const studentId = row.dataset.student;
+    const max = parseFloat(input.dataset.max);
+    input.classList.remove("error", "saved");
+    if (value !== "" && (isNaN(Number(value)) || Number(value) < 0 || Number(value) > max)) {
+      input.classList.add("error");
+      input.setAttribute("aria-invalid", "true");
+      Klaro.toast(`Score must be a number from 0 to ${max}.`, "error");
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    input.classList.add("saving");
+    const url = `/api/assessments/${input.dataset.assessment}/scores/${studentId}`;
+    try {
+      if (value === "") {
+        await Klaro.api("DELETE", url);
+        const res = await Klaro.api("GET", `/api/classes/${classId}/students`);
+        const me = res.students.find(s => String(s.id) === studentId);
+        paintGrade(row, me && me.initial !== null ? me : null);
+      } else {
+        const res = await Klaro.api("PUT", url, { raw: Number(value) });
+        paintGrade(row, res.grade);
+      }
+      input.dataset.saved = value;
+      input.classList.add("saved");
+      setTimeout(() => input.classList.remove("saved"), 1200);
+    } catch (err) {
+      input.classList.add("error");
+      Klaro.toast(err.message, "error");
+    } finally { input.classList.remove("saving"); }
+  });
+});
+
+document.querySelectorAll("[data-remove]").forEach((btn) => btn.addEventListener("click", () =>
+  Klaro.confirmThen(`Remove ${btn.dataset.name} from this class? Their scores in this class will be deleted.`, () =>
+    Klaro.withBusy(btn, async () => {
+      try {
+        await Klaro.api("DELETE", `/api/classes/${classId}/students/${btn.dataset.remove}`);
+        btn.closest("tr").remove();
+        Klaro.toast("Student removed.");
+      } catch (err) { Klaro.toast(err.message, "error"); }
+    }))));
+</script>
+{% endblock %}

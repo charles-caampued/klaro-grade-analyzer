@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} grade{% endblock %}
+{% macro node_view(node, top) %}
+  <div class="bd-node {{ 'top' if top }}">
+    <div class="bd-row">
+      <div>
+        <strong>{{ node.name }}</strong>
+        <span class="bd-meta">weight {{ '%g'|format(node.weight) }}%{% if node.effective_weight is defined and (node.effective_weight - node.weight)|abs > 0.01 %} (counts as {{ '%g'|format(node.effective_weight) }}% for now){% endif %}</span>
+      </div>
+      <div class="num">
+        {% if node.value is not none %}<strong>{{ '%.2f'|format(node.value) }}%</strong>
+          {% if node.contribution is defined %}<span class="bd-meta"> → adds {{ '%.2f'|format(node.contribution) }}</span>{% endif %}
+        {% else %}<span class="bd-meta">{{ node.note }}</span>{% endif %}
+      </div>
+    </div>
+    {% if node.value is not none %}<div class="meter" aria-hidden="true"><span style="width:{{ node.value }}%"></span></div>{% endif %}
+    {% if node.children %}
+      {% for child in node.children %}{{ node_view(child, false) }}{% endfor %}
+    {% elif node["items"] and node.value is not none %}
+      <div class="table-wrap" style="margin-top:8px;max-height:none">
+        <table>
+          <thead><tr><th>Assessment</th><th class="num">Score</th><th class="num">%</th></tr></thead>
+          <tbody>
+          {% for it in node["items"] %}
+            <tr><td>{{ it.title }}</td>
+              <td class="num">{% if it.pending %}<span class="muted">not given yet</span>{% elif it.missing %}<span class="muted" title="Counted as 0">no score</span>{% else %}{{ '%g'|format(it.raw) }}{% endif %} / {{ '%g'|format(it.max) }}</td>
+              <td class="num">{{ '%.2f'|format(it.percent) if it.percent is not none else '—' }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="bd-meta" style="margin-top:4px">{{ node.name }} = average of these percentages = {{ '%.2f'|format(node.value) }}%</div>
+    {% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="/student" style="text-decoration:none">My grades</a> / {{ cls.term }}</div>
+    <h1>{{ cls.code }} · {{ cls.title }}</h1>
+    <p class="muted" style="margin:0">{{ cls.section }} · {{ cls.instructor }}</p>
+  </div>
+</div>
+{% if not grade %}
+  <div class="card empty">Your instructor has not posted scores for you in this class yet.</div>
+{% else %}
+<div class="grid cols-2" style="align-items:start">
+  <section class="card">
+    <div class="eyebrow">Final grade</div>
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">
+      <span class="big-grade">{{ '%.2f'|format(grade.transmuted) }}</span>
+      <span class="badge {{ 'pass' if grade.remarks == 'PASSED' else 'fail' }}">{{ grade.remarks }}</span>
+    </div>
+    <h2 style="margin-top:18px">How it was computed</h2>
+    <ol class="small" style="padding-left:18px">
+      <li>Each assessment becomes a percentage: score ÷ max score × 100.</li>
+      <li>Each component is the average of its assessments.</li>
+      <li>Components are combined by their weights, level by level, up to the computed grade:
+        <strong class="num">{{ '%.2f'|format(grade.initial) }}%</strong>.</li>
+      <li>The computed grade is transmuted with <em>{{ detail.method }}</em> → <strong class="num">{{ '%.2f'|format(grade.transmuted) }}</strong>.</li>
+    </ol>
+    {% if detail.tree.note %}<div class="alert warn small">{{ detail.tree.note }}. Components without scores yet are left out, and the others are scaled up to fill their weight.</div>{% endif %}
+    <p class="small muted">Computed {{ grade.computed_at }} UTC. A missing score counts as 0 once the assessment has been given; assessments not given yet are left out. If something looks wrong, show this page to your instructor.</p>
+  </section>
+  <section class="card">
+    <h2>Breakdown</h2>
+    {% for child in detail.tree.children %}{{ node_view(child, true) }}{% endfor %}
+    <div class="bd-row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <strong>Computed grade</strong><strong class="num">{{ '%.2f'|format(grade.initial) }}%</strong>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

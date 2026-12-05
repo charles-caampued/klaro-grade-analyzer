@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}My classes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Instructor</div>
+    <h1>Good day, {{ user.name.split(' ')[0] }}</h1>
+    <p class="muted" style="margin:0">{{ classes|length }} class{{ 'es' if classes|length != 1 }} this term.</p>
+  </div>
+  <button class="btn primary" id="new-class-btn" aria-expanded="false" aria-controls="new-class">+ New class</button>
+</div>
+
+<section class="card" id="new-class" hidden>
+  <h2>New class</h2>
+  <form id="class-form" novalidate>
+    <div class="form-row">
+      <div class="field"><label for="code">Subject code</label><input id="code" name="code" placeholder="ELEC 4" required></div>
+      <div class="field"><label for="title">Descriptive title</label><input id="title" name="title" placeholder="Python Programming" required></div>
+      <div class="field"><label for="section">Section</label><input id="section" name="section" placeholder="IV-BSIT-A" required></div>
+      <div class="field"><label for="term">Term</label><input id="term" name="term" value="1st Sem 2026-2027" required></div>
+      <div class="field"><label for="transmutation">Transmutation</label>
+        <select id="transmutation" name="transmutation">
+          <option value="table">Direct table (75% = 3.00)</option>
+          <option value="base50">Base-50</option>
+        </select></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="use_template" checked style="width:auto;min-height:0"> Start with the standard Midterm/Finals criteria (you can edit it)</label>
+    <div style="margin-top:14px"><button class="btn primary" type="submit">Create class</button></div>
+  </form>
+</section>
+
+<div class="grid cols-3" style="margin-top:16px">
+  {% for c in classes %}
+  <a class="card class-card" href="/classes/{{ c.id }}">
+    <div class="code">{{ c.code }} <span class="muted" style="font-weight:600">· {{ c.section }}</span></div>
+    <div class="muted small">{{ c.title }}</div>
+    <div class="stat-row">
+      <span><strong>{{ c.students }}</strong> students</span>
+      <span>avg <strong>{{ '%.2f'|format(c.average) if c.average is not none else '—' }}</strong></span>
+      <span><strong>{{ c.failing }}</strong> failing</span>
+    </div>
+    <div class="small muted" style="margin-top:8px">Access code <code>{{ c.access_code }}</code></div>
+  </a>
+  {% else %}
+  <div class="card empty">No classes yet. Create your first class to start a class record.</div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const toggle = document.getElementById("new-class-btn");
+const panel = document.getElementById("new-class");
+toggle.addEventListener("click", () => {
+  panel.hidden = !panel.hidden;
+  toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  if (!panel.hidden) panel.querySelector("input").focus();
+});
+const form = document.getElementById("class-form");
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const data = Klaro.formData(form);
+  data.use_template = form.use_template.checked;
+  Klaro.withBusy(form.querySelector("button"), async () => {
+    try {
+      const res = await Klaro.api("POST", "/api/classes", data);
+      window.location = "/classes/" + res.class.id + "/criteria";
+    } catch (err) { Klaro.showFormError(form, err.message); }
+  });
+});
+</script>
+{% endblock %}
