@@ -1,0 +1,8 @@
+student_no,name,Quiz 1,Quiz 2,Quiz 99
+2023-00001,"Aquino, Jasmine",19,18,10
+2023-00002,"  dela cruz,   JUAN  ",25,17,
+,"No Number, Student",15,15,
+2023/BAD,"Bad Number, Student",15,-3,
+2023-00003,"Cabrera, Aira",abc,20,
+2023-00003,"Cabrera, Aira",18,20,
+2023-00004,"Cabrera, Carlo",20,0,
