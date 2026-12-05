@@ -280,12 +280,14 @@ The one-prompt versions are in `ai-slop/` (never deployed): `dashboard_slop.html
 
 ## 16. AI usage disclosure
 
-_List the AI tools and skills your group used and what for, e.g. "Claude: scaffolding the pipeline and tests, reviewed and edited by …"._
+| Tool | Used for |
+|---|---|
+| Claude (claude.ai) | Code and page design |
 
 ## 17. Contributors
 
 | Name | GitHub | Role |
 |---|---|---|
-| _Member 1_ | `@...` | Pipeline and grading engine |
-| _Member 2_ | `@...` | Backend, database, REST API, deployment |
-| _Member 3_ | `@...` | Frontend, external APIs, architecture and compare pages |
+| Charles Caampued | [@charles-caampued](https://github.com/charles-caampued) | Project setup, database schema, user accounts, login and registration |
+| Samantha Ondoy | [@samixieeee](https://github.com/samixieeee) | Grading engine, transmutation, import pipeline, statistics, QuickChart and Brevo notices |
+| Harold Canilang | [@canilang0909-source](https://github.com/canilang0909-source) | REST API, API tests, instructor and student pages, README, architecture page, AI slop comparison |
