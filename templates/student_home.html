@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My grades{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Student · {{ user.student_no or 'No student number' }}</div>
+    <h1>Hi, {{ user.name.split(' ')[0] }}</h1>
+    <p class="muted" style="margin:0">Open a class to see exactly how your grade was computed.</p>
+  </div>
+  <form id="join-form" class="form-row" style="min-width:min(360px,100%)" novalidate>
+    <div class="field" style="margin:0"><label for="access_code">Join a class</label><input id="access_code" name="access_code" placeholder="Access code" style="text-transform:uppercase"></div>
+    <div class="field" style="margin:0"><button class="btn primary" type="submit">Join</button></div>
+  </form>
+</div>
+<div class="grid cols-3">
+  {% for c in classes %}
+  <a class="card class-card" href="/student/classes/{{ c.id }}">
+    <div class="code">{{ c.code }}</div>
+    <div class="muted small">{{ c.title }} · {{ c.section }}</div>
+    {% if c.transmuted is not none %}
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:12px">
+        <span class="big-grade" style="font-size:2.2rem">{{ '%.2f'|format(c.transmuted) }}</span>
+        <span class="badge {{ 'pass' if c.remarks == 'PASSED' else 'fail' }}">{{ c.remarks }}</span>
+      </div>
+      <div class="small muted num">Computed grade {{ '%.2f'|format(c.initial) }}%</div>
+    {% else %}
+      <div class="small muted" style="margin-top:12px">No grade computed yet.</div>
+    {% endif %}
+  </a>
+  {% else %}
+  <div class="card empty">You are not in any class yet. Ask your instructor for the class access code and join above.</div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById("join-form");
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const code = form.access_code.value.trim();
+  if (!code) { Klaro.toast("Type the access code from your instructor.", "error"); return; }
+  Klaro.withBusy(form.querySelector("button"), async () => {
+    try { const res = await Klaro.api("POST", "/api/me/classes", { access_code: code }); window.location = "/student/classes/" + res.class.id; }
+    catch (err) { Klaro.toast(err.message, "error"); }
+  });
+});
+</script>
+{% endblock %}

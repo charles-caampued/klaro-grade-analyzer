@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} import{% endblock %}
+{% block content %}
+{% include "_class_head.html" %}
+<div class="grid cols-2" style="align-items:start">
+  <section class="card">
+    <h2>Import scores from CSV</h2>
+    <p class="muted small">The first row must be <code>student_no,name</code> followed by assessment titles that match this class's assessments. Empty cells are left blank. New students are added to the class.</p>
+    {% if titles %}<p class="small">This class's assessments: {% for t in titles %}<code>{{ t }}</code>{% if not loop.last %} {% endif %}{% endfor %}</p>{% endif %}
+    <form id="import-form" novalidate>
+      <div class="field"><label for="file">CSV file (max 2 MB)</label><input id="file" name="file" type="file" accept=".csv,text/csv" required></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" type="submit">Run import</button>
+        <a class="btn" href="/classes/{{ cls.id }}/template.csv">Download template</a>
+      </div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>What happens to your file</h2>
+    <ol class="small" style="padding-left:18px;margin:0">
+      {% for s in stages %}<li><strong>{{ s.name }}</strong>: {{ s.description }}</li>{% endfor %}
+    </ol>
+  </section>
+</div>
+<section id="result" class="card" hidden aria-live="polite" style="margin-top:16px"></section>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById("import-form");
+const result = document.getElementById("result");
+function esc(t) { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+function renderRun(run, error) {
+  const stages = run.stages.map(s => `
+    <div class="stage ${s.status}">
+      <div class="s-name">${esc(s.stage)}</div>
+      <div class="small muted">${esc(s.status)} · ${s.ms.toFixed(1)} ms</div>
+      <div class="small num">in ${s.rows_in} → out ${s.rows_out}</div>
+      ${s.message && s.status === "failed" ? `<div class="small" style="color:var(--danger)">${esc(s.message)}</div>` : ""}
+      ${s.error_count ? `<details class="small"><summary>${s.error_count} rejected</summary><ul class="errors">${s.errors.slice(0, 50).map(e => `<li>Row ${esc(e.row)}: ${esc(e.reason)}</li>`).join("")}</ul></details>` : ""}
+    </div>`).join("");
+  result.innerHTML = `
+    ${error ? `<div class="alert error" role="alert">${esc(error)}</div>` : `<div class="alert ok">Import finished: ${run.rows_out} score(s) saved from ${run.rows_in} student row(s). <a href="/classes/{{ cls.id }}">Open the class record</a></div>`}
+    <h2>Run #${run.run_id}</h2>
+    <div class="stages">${stages}</div>`;
+  result.hidden = false;
+  result.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const file = form.file.files[0];
+  if (!file) { Klaro.showFormError(form, "Choose a CSV file first."); return; }
+  if (!file.name.toLowerCase().endsWith(".csv")) { Klaro.showFormError(form, "Only .csv files are accepted."); return; }
+  if (file.size > 2 * 1024 * 1024) { Klaro.showFormError(form, "The file is larger than 2 MB."); return; }
+  Klaro.showFormError(form, "");
+  const body = new FormData(); body.append("file", file);
+  Klaro.withBusy(form.querySelector("button"), async () => {
+    try { const res = await Klaro.api("POST", `/api/classes/{{ cls.id }}/imports`, body); renderRun(res.run); }
+    catch (err) { if (err.data && err.data.run) renderRun(err.data.run, err.message); else Klaro.showFormError(form, err.message); }
+  });
+});
+</script>
+{% endblock %}

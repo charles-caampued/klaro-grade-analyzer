@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} criteria{% endblock %}
+{% macro render_node(node, depth) %}
+  <li class="node">
+    <div class="node-head">
+      <span class="node-name">{{ node.name }}</span>
+      <span class="weight">{{ '%g'|format(node.weight) }}%</span>
+      <button class="btn small" data-edit-component="{{ node.id }}" data-name="{{ node.name }}" data-weight="{{ node.weight }}">Edit</button>
+      <button class="btn small danger" data-delete-component="{{ node.id }}" data-name="{{ node.name }}">Delete</button>
+      {% if not node.assessments %}<button class="btn small" data-add-child="{{ node.id }}" data-name="{{ node.name }}">+ Sub-component</button>{% endif %}
+      {% if node.is_leaf %}<button class="btn small" data-add-assessment="{{ node.id }}" data-name="{{ node.name }}">+ Assessment</button>{% endif %}
+    </div>
+    {% if node.children %}
+      {% set total = node.children|sum(attribute='weight') %}
+      {% if (total - 100)|abs > 0.01 %}<div class="small" style="color:var(--danger)">Sub-components add up to {{ '%g'|format(total) }}% (needs 100%)</div>{% endif %}
+      <ul class="tree">{% for child in node.children %}{{ render_node(child, depth + 1) }}{% endfor %}</ul>
+    {% elif node.assessments %}
+      <ul class="items">
+        {% for a in node.assessments %}
+        <li><span>{{ a.title }}</span><span class="muted num">/ {{ '%g'|format(a.max_score) }}</span>
+          <button class="btn small" data-edit-assessment="{{ a.id }}" data-title="{{ a.title }}" data-max="{{ a.max_score }}">Edit</button>
+          <button class="btn small danger" data-delete-assessment="{{ a.id }}" data-title="{{ a.title }}">Delete</button></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="small muted" style="padding-left:22px">No assessments yet. It won't count until it has one.</div>
+    {% endif %}
+  </li>
+{% endmacro %}
+{% block content %}
+{% include "_class_head.html" %}
+<div class="grid cols-2" style="align-items:start">
+  <section class="card">
+    <h2>Grading criteria</h2>
+    <p class="muted small">Weights at each level must add up to 100%. A component holds either sub-components or assessments. The final grade is computed from the bottom up.</p>
+    {% set top_total = tree.children|sum(attribute='weight') %}
+    {% if tree.children %}
+      <ul class="tree">{% for node in tree.children %}{{ render_node(node, 0) }}{% endfor %}</ul>
+      <p class="small {{ 'muted' if (top_total - 100)|abs < 0.01 else '' }}" {% if (top_total - 100)|abs >= 0.01 %}style="color:var(--danger)"{% endif %}>Top level total: <strong>{{ '%g'|format(top_total) }}%</strong></p>
+    {% else %}
+      <div class="empty">No criteria yet. Add a top-level component such as "Midterm".</div>
+    {% endif %}
+    <button class="btn" data-add-child="" data-name="the top level">+ Top-level component</button>
+  </section>
+
+  <section>
+    <div class="card" id="editor" hidden>
+      <h2 id="editor-title">Edit</h2>
+      <form id="editor-form" novalidate>
+        <div class="field"><label for="e-name" id="e-name-label">Name</label><input id="e-name" name="name" required></div>
+        <div class="field"><label for="e-number" id="e-number-label">Weight (%)</label><input id="e-number" name="number" inputmode="decimal" required></div>
+        <div style="display:flex;gap:8px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="editor-cancel">Cancel</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Class settings</h2>
+      <form id="settings-form" novalidate>
+        <div class="form-row">
+          <div class="field"><label for="s-code">Subject code</label><input id="s-code" name="code" value="{{ cls.code }}"></div>
+          <div class="field"><label for="s-section">Section</label><input id="s-section" name="section" value="{{ cls.section }}"></div>
+        </div>
+        <div class="field"><label for="s-title">Descriptive title</label><input id="s-title" name="title" value="{{ cls.title }}"></div>
+        <div class="form-row">
+          <div class="field"><label for="s-term">Term</label><input id="s-term" name="term" value="{{ cls.term }}"></div>
+          <div class="field"><label for="s-trans">Transmutation</label>
+            <select id="s-trans" name="transmutation">
+              <option value="table" {% if cls.transmutation == 'table' %}selected{% endif %}>Direct table (75% = 3.00)</option>
+              <option value="base50" {% if cls.transmutation == 'base50' %}selected{% endif %}>Base-50 (50% raw = 3.00)</option>
+            </select></div>
+        </div>
+        <button class="btn primary" type="submit">Save settings</button>
+      </form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <button class="btn danger" id="delete-class">Delete this class</button>
+      <p class="hint">Deletes the class record, its criteria, scores and grades. This cannot be undone.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const classId = {{ cls.id }};
+const editor = document.getElementById("editor");
+const form = document.getElementById("editor-form");
+let action = null;
+
+function openEditor(title, nameLabel, nameValue, numberLabel, numberValue, onSave) {
+  document.getElementById("editor-title").textContent = title;
+  document.getElementById("e-name-label").textContent = nameLabel;
+  document.getElementById("e-number-label").textContent = numberLabel;
+  form.name.value = nameValue; form.number.value = numberValue;
+  Klaro.showFormError(form, "");
+  action = onSave; editor.hidden = false; form.name.focus();
+  editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+document.getElementById("editor-cancel").addEventListener("click", () => { editor.hidden = true; });
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = form.name.value.trim(), num = form.number.value.trim();
+  if (!name || num === "" || isNaN(Number(num))) { Klaro.showFormError(form, "Fill in both fields with valid values."); return; }
+  Klaro.withBusy(form.querySelector("button"), async () => {
+    try {
+      const res = await action(name, Number(num));
+      if (res && res.warning) sessionStorage.setItem("klaro-flash", res.warning);
+      window.location.reload();
+    } catch (err) { Klaro.showFormError(form, err.message); }
+  });
+});
+
+document.querySelectorAll("[data-add-child]").forEach(b => b.addEventListener("click", () =>
+  openEditor(`New component under ${b.dataset.name}`, "Component name", "", "Weight (%)", "",
+    (name, weight) => Klaro.api("POST", `/api/classes/${classId}/components`,
+      { name, weight, parent_id: b.dataset.addChild ? Number(b.dataset.addChild) : null }))));
+document.querySelectorAll("[data-edit-component]").forEach(b => b.addEventListener("click", () =>
+  openEditor(`Edit ${b.dataset.name}`, "Component name", b.dataset.name, "Weight (%)", Number(b.dataset.weight),
+    (name, weight) => Klaro.api("PUT", `/api/components/${b.dataset.editComponent}`, { name, weight }))));
+document.querySelectorAll("[data-add-assessment]").forEach(b => b.addEventListener("click", () =>
+  openEditor(`New assessment in ${b.dataset.name}`, "Title (must match the CSV column)", "", "Max score", "",
+    (title, max_score) => Klaro.api("POST", `/api/classes/${classId}/assessments`,
+      { title, max_score, component_id: Number(b.dataset.addAssessment) }))));
+document.querySelectorAll("[data-edit-assessment]").forEach(b => b.addEventListener("click", () =>
+  openEditor(`Edit ${b.dataset.title}`, "Title", b.dataset.title, "Max score", Number(b.dataset.max),
+    (title, max_score) => Klaro.api("PUT", `/api/assessments/${b.dataset.editAssessment}`, { title, max_score }))));
+
+document.querySelectorAll("[data-delete-component]").forEach(b => b.addEventListener("click", () =>
+  Klaro.confirmThen(`Delete "${b.dataset.name}" with everything under it, including scores?`, () =>
+    Klaro.withBusy(b, async () => {
+      try { await Klaro.api("DELETE", `/api/components/${b.dataset.deleteComponent}`); window.location.reload(); }
+      catch (err) { Klaro.toast(err.message, "error"); }
+    }))));
+document.querySelectorAll("[data-delete-assessment]").forEach(b => b.addEventListener("click", () =>
+  Klaro.confirmThen(`Delete "${b.dataset.title}" and all of its scores?`, () =>
+    Klaro.withBusy(b, async () => {
+      try { await Klaro.api("DELETE", `/api/assessments/${b.dataset.deleteAssessment}`); window.location.reload(); }
+      catch (err) { Klaro.toast(err.message, "error"); }
+    }))));
+
+const settings = document.getElementById("settings-form");
+settings.addEventListener("submit", (e) => {
+  e.preventDefault();
+  Klaro.withBusy(settings.querySelector("button"), async () => {
+    try { await Klaro.api("PUT", `/api/classes/${classId}`, Klaro.formData(settings)); Klaro.toast("Settings saved. Grades recomputed."); setTimeout(() => location.reload(), 700); }
+    catch (err) { Klaro.showFormError(settings, err.message); }
+  });
+});
+document.getElementById("delete-class").addEventListener("click", (e) =>
+  Klaro.confirmThen("Delete this whole class? This cannot be undone.", () =>
+    Klaro.withBusy(e.currentTarget, async () => {
+      try { await Klaro.api("DELETE", `/api/classes/${classId}`); window.location = "/instructor"; }
+      catch (err) { Klaro.toast(err.message, "error"); }
+    })));
+const flash = sessionStorage.getItem("klaro-flash");
+if (flash) { sessionStorage.removeItem("klaro-flash"); Klaro.toast(flash); }
+</script>
+{% endblock %}

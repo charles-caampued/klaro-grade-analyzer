@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klaro · System Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f3ef; --surface: #fff; --surface-2: #faf9f6; --ink: #17171b; --muted: #5d5d66; --line: #e3e1d9;
+    --accent: #f5c400; --live: #17703f; --live-bg: #e6f4ec; --inactive: #8a5a00; --inactive-bg: #fff3cf;
+    --sim: #3b4fb8; --sim-bg: #e8ecfd; --planned: #6b6b74; --planned-bg: #efefef; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111113; --surface: #1a1a1e; --surface-2: #202025; --ink: #ececef; --muted: #a3a3ad; --line: #2d2d34;
+      --live: #6fd39b; --live-bg: #16301f; --inactive: #f3c969; --inactive-bg: #3a3214; --sim: #a9b6ff; --sim-bg: #1e2447;
+      --planned: #b3b3bb; --planned-bg: #2a2a2f; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 70px; }
+  a { color: inherit; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.03em; margin: 0 0 8px; line-height: 1.1; }
+  h2 { font-size: 1.25rem; letter-spacing: -0.02em; margin: 36px 0 12px; }
+  h3 { font-size: 1rem; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: .85rem; }
+  .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .brand { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; text-decoration: none; }
+  .brand i { width: 11px; height: 11px; background: var(--accent); border-radius: 3px; transform: rotate(45deg); }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .live { color: var(--live); background: var(--live-bg); }
+  .inactive { color: var(--inactive); background: var(--inactive-bg); }
+  .sim { color: var(--sim); background: var(--sim-bg); }
+  .planned { color: var(--planned); background: var(--planned-bg); }
+  .layer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .layer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .layer-head h3 { margin: 0; }
+  .boxes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .box .t { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; font-weight: 800; margin-bottom: 4px; }
+  .box p { font-size: .84rem; color: var(--muted); margin: 0; }
+  .box code, code { font-family: ui-monospace, Consolas, monospace; font-size: .8em; background: var(--surface); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+  .conn { text-align: center; color: var(--muted); font-size: .78rem; font-weight: 800; letter-spacing: .06em; padding: 6px 0; }
+  .conn::before { content: "↓ "; color: var(--accent); }
+  .flow { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); counter-reset: step; }
+  .flow .box { position: relative; }
+  .steps { margin: 0; padding-left: 20px; }
+  .steps li { margin-bottom: 6px; }
+  .grid2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: .76rem; }
+  footer { margin-top: 40px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="brand" href="/"><i aria-hidden="true"></i>Klaro</a>
+      <div class="eyebrow" style="margin-top:14px">System architecture · CS-01</div>
+      <h1>Class Record and Grade Computation Analyzer</h1>
+      <p class="muted" style="max-width:70ch">Klaro replaces fragile spreadsheet formulas. Instructors set weighted grading criteria, import scores from CSV through a six-stage Python pipeline, and edit scores in a live class record. Grades are computed with a recursive calculator, transmuted to the 1.00 to 5.00 scale, and stored with a full breakdown, so each student can see exactly how their grade was computed.</p>
+    </div>
+  </div>
+  <div class="legend" aria-label="Status legend">
+    <span class="pill live">Live: built and running</span>
+    <span class="pill inactive">Inactive: set up, not switched on</span>
+    <span class="pill sim">Simulated</span>
+    <span class="pill planned">Planned</span>
+  </div>
+
+  <h2>Layered architecture</h2>
+  <section class="layer">
+    <div class="layer-head"><h3>1 · Users</h3><span class="small muted">2 roles</span></div>
+    <div class="boxes">
+      <div class="box"><div class="t">Instructor <span class="pill live">Live</span></div><p>Creates classes, sets criteria, imports and edits scores, views stats, sends grade notices.</p></div>
+      <div class="box"><div class="t">Student <span class="pill live">Live</span></div><p>Registers with a student number, joins with an access code, sees grades and the step-by-step breakdown.</p></div>
+    </div>
+  </section>
+  <div class="conn">HTTPS · browser</div>
+  <section class="layer">
+    <div class="layer-head"><h3>2 · Hosting and delivery</h3></div>
+    <div class="boxes">
+      <div class="box"><div class="t">Render web service <span class="pill live">Live</span></div><p>Free tier. <code>gunicorn app:app</code>. Sleeps after 15 min idle; SQLite resets on restart, so the app seeds itself when empty.</p></div>
+      <div class="box"><div class="t">GitHub repository <span class="pill live">Live</span></div><p>Source, pull requests, README, this page as <code>docs/architecture.html</code>.</p></div>
+      <div class="box"><div class="t">CDNs <span class="pill live">Live</span></div><p>Google Fonts (Manrope) and jsDelivr (Mermaid) load in the browser.</p></div>
+    </div>
+  </section>
+  <div class="conn">HTML pages · fetch() JSON</div>
+  <section class="layer">
+    <div class="layer-head"><h3>3 · Frontend</h3><span class="small muted">Jinja templates + vanilla JS</span></div>
+    <div class="boxes">
+      <div class="box"><div class="t">Landing hero <span class="pill live">Live</span></div><p>Two-state hero with masked text reveal. Video backdrop slot <span class="pill planned">Planned</span>.</p></div>
+      <div class="box"><div class="t">Instructor pages <span class="pill live">Live</span></div><p>Classes, class record grid (inline score editing), criteria tree, CSV import, stats and notices.</p></div>
+      <div class="box"><div class="t">Student pages <span class="pill live">Live</span></div><p>My grades and the recursive breakdown view.</p></div>
+      <div class="box"><div class="t">Pipeline, Architecture, Compare <span class="pill live">Live</span></div><p>Last run per stage with Mermaid diagram; this page; AI slop comparison.</p></div>
+    </div>
+  </section>
+  <div class="conn">REST · JSON · session cookie</div>
+  <section class="layer">
+    <div class="layer-head"><h3>4 · Backend</h3><span class="small muted">Python 3.11+ · Flask</span></div>
+    <div class="boxes">
+      <div class="box"><div class="t">REST API <code>/api</code> <span class="pill live">Live</span></div><p>Auth, classes, components, assessments, roster, scores, imports, grades, stats, notices, pipeline runs. One error format.</p></div>
+      <div class="box"><div class="t">Pipeline <code>pipeline/</code> <span class="pill live">Live</span></div><p>Acquire → Validate → Clean → Process → Store → Serve. Each stage subclasses <code>PipelineStage</code>.</p></div>
+      <div class="box"><div class="t">Domain models <code>models/</code> <span class="pill live">Live</span></div><p><code>User</code> → Instructor/Student, recursive <code>GradeCalculator</code>, <code>Transmuter</code> → Table/Base50, <code>Rule</code> classes.</p></div>
+      <div class="box"><div class="t">Services <code>services/</code> <span class="pill live">Live</span></div><p>sqlite3 helpers (<code>?</code> placeholders), grade service, stats, QuickChart and email clients.</p></div>
+    </div>
+  </section>
+  <div class="conn">SQL queries (sqlite3)</div>
+  <section class="layer">
+    <div class="layer-head"><h3>5 · Data</h3><span class="small muted">SQLite · data/klaro.db</span></div>
+    <div class="boxes">
+      <div class="box"><div class="t">Accounts</div><p><code>users</code>, <code>students</code> (roster entries linked to accounts)</p></div>
+      <div class="box"><div class="t">Class record</div><p><code>classes</code>, <code>enrollments</code>, <code>components</code> (tree via parent_id), <code>assessments</code>, <code>scores</code></p></div>
+      <div class="box"><div class="t">Results</div><p><code>grades</code> (with breakdown JSON), <code>notices</code></p></div>
+      <div class="box"><div class="t">Run log</div><p><code>pipeline_runs</code>, <code>stage_logs</code>, plus <code>logs/pipeline.log</code> and reports in <code>data/processed/</code></p></div>
+    </div>
+  </section>
+  <div class="conn">HTTPS · JSON from the backend only (timeouts, cache, fallback)</div>
+  <section class="layer">
+    <div class="layer-head"><h3>6 · External APIs and payments</h3></div>
+    <div class="boxes">
+      <div class="box"><div class="t">QuickChart <span class="pill live">Live</span></div><p>Grade distribution chart image. No key. 5 s timeout, 1 h cache, HTML bars when it fails.</p></div>
+      <div class="box"><div class="t">Brevo email API <span class="pill inactive">Inactive</span></div><p>Grade notices. Turns on when <code>BREVO_API_KEY</code> and <code>MAIL_SENDER</code> are set; until then notices are logged as <span class="pill sim">Simulated</span>.</p></div>
+      <div class="box"><div class="t">Payments <span class="pill planned">Not needed</span></div><p>CS-01 collects no money, so no payment provider is used.</p></div>
+    </div>
+  </section>
+
+  <h2>Build and deployment pipeline</h2>
+  <div class="flow">
+    <div class="box"><div class="t">1. Local dev <span class="pill live">Live</span></div><p>venv, <code>pip install -r requirements.txt</code>, <code>flask --app app run</code></p></div>
+    <div class="box"><div class="t">2. Tests <span class="pill live">Live</span></div><p><code>python -m unittest discover -s tests -v</code></p></div>
+    <div class="box"><div class="t">3. GitHub <span class="pill live">Live</span></div><p>Feature branch → pull request → review → merge to <code>main</code></p></div>
+    <div class="box"><div class="t">4. Render build <span class="pill live">Live</span></div><p>Auto-deploy on push. Build: <code>pip install -r requirements.txt</code></p></div>
+    <div class="box"><div class="t">5. Live URL <span class="pill live">Live</span></div><p>Start: <code>gunicorn app:app</code>. Seeds sample data on first boot.</p></div>
+  </div>
+
+  <h2>Processing pipeline</h2>
+  <pre class="mermaid">
+flowchart LR
+  A["Acquire<br/>CSV upload"] --> B["Validate<br/>rule classes"]
+  B -->|valid rows| C["Clean<br/>trim + dedupe"]
+  B -->|invalid rows| X["Rejected rows<br/>with reasons"]
+  C --> D["Process<br/>recursive grade + transmute"]
+  D --> E[("SQLite")]
+  E --> F["Serve<br/>REST API + CSV report"]
+  F --> G["Class record, stats<br/>+ QuickChart"]
+  F --> H["Grade notices<br/>Brevo email API"]
+  </pre>
+
+  <h2>Key runtime flows</h2>
+  <div class="grid2">
+    <section class="layer">
+      <h3>Importing a scores CSV</h3>
+      <ol class="steps small">
+        <li>Instructor picks a .csv on the Import page; the browser checks type and size, then sends <code>POST /api/classes/:id/imports</code>.</li>
+        <li>Flask checks the session and that the instructor owns the class.</li>
+        <li><strong>Acquire</strong> reads the wide CSV and makes one row per score cell (raises <code>CSVFormatError</code> on a bad header).</li>
+        <li><strong>Validate</strong> runs four rule classes on each row; bad rows are rejected with row number and reason.</li>
+        <li><strong>Clean</strong> trims names, upper-cases student numbers, drops blanks and duplicates with a set.</li>
+        <li><strong>Process</strong> merges new scores with stored ones and computes every grade recursively, then transmutes it.</li>
+        <li><strong>Store</strong> writes students, enrollments, scores and grades in one transaction; <strong>Serve</strong> writes the report CSV and clears the chart cache.</li>
+        <li>The run and per-stage log are saved; the page shows each stage's in/out counts and rejected rows.</li>
+      </ol>
+    </section>
+    <section class="layer">
+      <h3>Student checks a grade</h3>
+      <ol class="steps small">
+        <li>Student logs in with email or student number (<code>POST /api/auth/login</code>); the password is checked against its hash.</li>
+        <li>My grades lists enrolled classes with the stored transmuted grade.</li>
+        <li>Opening a class loads the saved breakdown JSON for that student only (enrollment is checked).</li>
+        <li>The page renders the tree: assessments → component averages → weighted contributions → computed grade → transmuted grade.</li>
+      </ol>
+      <h3 style="margin-top:14px">Instructor edits one score</h3>
+      <ol class="steps small">
+        <li>Leaving a cell sends <code>PUT /api/assessments/:aid/scores/:sid</code>; the server checks 0 ≤ score ≤ max.</li>
+        <li>The class's grades are recomputed and the new grade is returned and painted in the row.</li>
+      </ol>
+    </section>
+  </div>
+
+  <h2>Legend and what is not built yet</h2>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>In Klaro</th></tr>
+    <tr><td><span class="pill live">Live</span></td><td>Built and running on the live URL</td><td>Everything not listed below</td></tr>
+    <tr><td><span class="pill inactive">Inactive</span></td><td>Code is done but switched off</td><td>Brevo email sending (needs an API key and a verified sender)</td></tr>
+    <tr><td><span class="pill sim">Simulated</span></td><td>Works but does not call the real service</td><td>Grade notices while email is inactive are recorded, not sent</td></tr>
+    <tr><td><span class="pill planned">Planned</span></td><td>Not built yet</td><td>Video backdrop for the landing hero; PDF report export; per-class custom transmutation tables in the UI</td></tr>
+  </table>
+  <footer>Klaro · CS-01 · ELEC 4 Python Case Study · Pangasinan State University · SY 2026-2027</footer>
+</div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral", securityLevel: "strict" });
+</script>
+</body>
+</html>
