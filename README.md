@@ -4,7 +4,7 @@
 
 Klaro computes class grades from imported scores and shows every student how their grade was computed. **CS-01 · ELEC 4 Python Case Study · PSU Lingayen · SY 2026-2027**
 
-**Live URL:** `https://<your-service>.onrender.com` (replace after deploying) · **Architecture:** `/architecture` · **Pipeline:** `/pipeline`
+**Live URL:** https://klaro-tm6s.onrender.com · **Architecture:** `/architecture` · **Pipeline:** `/pipeline`
 
 ---
 
@@ -209,7 +209,7 @@ python -m pipeline.run          # run the pipeline from the terminal
 | `SECRET_KEY` | long random string | Signs the session cookie |
 | `DATABASE_PATH` | `data/klaro.db` | SQLite file |
 | `AUTO_SEED` | `1` | Load sample data when the database is empty |
-| `SITE_URL` | `https://klaro.onrender.com` | Link inside grade notices |
+| `SITE_URL` | `https://klaro-tm6s.onrender.com` | Link inside grade notices |
 | `SESSION_COOKIE_SECURE` | `1` on Render | Send the cookie over HTTPS only |
 | `BREVO_API_KEY` | (secret) | Brevo email API key; blank = simulated notices |
 | `MAIL_SENDER` | `you@example.com` | Verified Brevo sender |
