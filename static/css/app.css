@@ -189,6 +189,7 @@ tbody tr:hover td { background: var(--surface-2); }
 .stat-row strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 code, .mono { white-space: nowrap; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--line); }
 details summary { cursor: pointer; font-weight: 700; }
+[hidden] { display: none !important; }
 .bar-chart { display: grid; gap: 6px; }
 .bar-chart .bar { display: grid; grid-template-columns: 44px 1fr 30px; gap: 8px; align-items: center; font-size: .82rem; font-variant-numeric: tabular-nums; }
 .bar-chart .bar span.fill { display: block; height: 14px; background: var(--accent); border-radius: 4px; }
