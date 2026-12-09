@@ -37,7 +37,33 @@ Klaro computes class grades from imported scores and shows every student how the
 | System architecture page | `/architecture` |
 | AI slop vs. engineered comparison | `/compare` |
 
-_Screenshots: add them to `docs/screenshots/` and link them here._
+**Instructor dashboard:** classes with averages and failing counts
+
+![Instructor dashboard](docs/screenshots/01-instructor-dashboard.jpg)
+
+**Class record:** click a score to edit it; the grade recomputes right away
+
+![Class record grid](docs/screenshots/02-class-record.jpg)
+
+**Grading criteria:** component tree with weights checked at each level
+
+![Grading criteria tree](docs/screenshots/03-grading-criteria.jpg)
+
+**CSV import:** the pipeline runs stage by stage and lists every rejected row with its reason
+
+![Import result with rejected rows](docs/screenshots/04-import-rejected-rows.jpg)
+
+**Stats and notices:** QuickChart grade distribution and Brevo grade notices
+
+![Stats with QuickChart and grade notices](docs/screenshots/05-stats-quickchart-notices.jpg)
+
+**Student view:** the step-by-step "How was my grade computed?" breakdown
+
+![Student grade breakdown](docs/screenshots/07-student-breakdown.jpg)
+
+**Pipeline page:** diagram and the latest run per stage
+
+![Pipeline page](docs/screenshots/06-pipeline-page.jpg)
 
 ## 4. Tech stack
 
@@ -251,7 +277,9 @@ Seed: `python -m scripts.seed` (made-up names; every password hashed; it also wr
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-110 tests covering every pipeline stage (positive, negative and boundary cases), the full pipeline run and rollback, all model classes including inherited and overridden methods, every custom exception (`assertRaises`), every API endpoint group (status codes and JSON) with the Flask test client, and the external APIs replaced by `unittest.mock.patch` (success, timeout, non-200). Results: `docs/test-results.txt`. _Add a screenshot of the run here._
+111 tests covering every pipeline stage (positive, negative and boundary cases), the full pipeline run and rollback, all model classes including inherited and overridden methods, every custom exception (`assertRaises`), every API endpoint group (status codes and JSON) with the Flask test client, and the external APIs replaced by `unittest.mock.patch` (success, timeout, non-200). Results: `docs/test-results.txt`. 
+
+![Test run: Ran 111 tests, OK](docs/screenshots/test-results.png)
 
 ## 14. Deployment (Render)
 
@@ -261,7 +289,12 @@ python -m unittest discover -s tests -v 2> docs/test-results.txt
 
 ## 15. AI slop vs. engineered
 
-The one-prompt versions are in `ai-slop/` (never deployed): `dashboard_slop.html` (UI) and `import_slop.py` (CSV import feature). Screenshots and this table are also on the `/compare` page.
+The one-prompt versions are in `ai-slop/` (never deployed): `dashboard_slop.html` (UI) and `import_slop.py` (CSV import feature). Screenshots and this table are also on the `/compare` page. Both screens were taken at the same sizes (desktop and phone).
+
+| | AI slop (one prompt) | Engineered (Klaro) |
+|---|---|---|
+| Desktop | ![AI slop dashboard, desktop](static/compare/slop-desktop.png) | ![Klaro dashboard, desktop](static/compare/after-desktop.png) |
+| Phone | ![AI slop dashboard, phone](static/compare/slop-phone.png) | ![Klaro dashboard, phone](static/compare/after-phone.png) |
 
 | Area | AI slop | Engineered |
 |---|---|---|
