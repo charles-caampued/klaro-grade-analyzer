@@ -130,7 +130,7 @@
     <div class="layer-head"><h3>6 · External APIs and payments</h3></div>
     <div class="boxes">
       <div class="box"><div class="t">QuickChart <span class="pill live">Live</span></div><p>Grade distribution chart image. No key. 5 s timeout, 1 h cache, HTML bars when it fails.</p></div>
-      <div class="box"><div class="t">Brevo email API <span class="pill inactive">Inactive</span></div><p>Grade notices. Turns on when <code>BREVO_API_KEY</code> and <code>MAIL_SENDER</code> are set; until then notices are logged as <span class="pill sim">Simulated</span>.</p></div>
+      <div class="box"><div class="t">Brevo email API <span class="pill live">Live</span></div><p>Grade notices from a verified sender. Key in Render's environment only (<code>BREVO_API_KEY</code>, <code>MAIL_SENDER</code>); 8 s timeout. Without a key (local runs), notices are logged as <span class="pill sim">Simulated</span>.</p></div>
       <div class="box"><div class="t">Payments <span class="pill planned">Not needed</span></div><p>CS-01 collects no money, so no payment provider is used.</p></div>
     </div>
   </section>
@@ -192,8 +192,8 @@ flowchart LR
   <table>
     <tr><th>Status</th><th>Meaning</th><th>In Klaro</th></tr>
     <tr><td><span class="pill live">Live</span></td><td>Built and running on the live URL</td><td>Everything not listed below</td></tr>
-    <tr><td><span class="pill inactive">Inactive</span></td><td>Code is done but switched off</td><td>Brevo email sending (needs an API key and a verified sender)</td></tr>
-    <tr><td><span class="pill sim">Simulated</span></td><td>Works but does not call the real service</td><td>Grade notices while email is inactive are recorded, not sent</td></tr>
+    <tr><td><span class="pill inactive">Inactive</span></td><td>Code is done but switched off</td><td>None on the live site. Brevo is inactive on local runs without a <code>.env</code> key</td></tr>
+    <tr><td><span class="pill sim">Simulated</span></td><td>Works but does not call the real service</td><td>Grade notices on local runs without an email key are recorded, not sent</td></tr>
     <tr><td><span class="pill planned">Planned</span></td><td>Not built yet</td><td>Video backdrop for the landing hero; PDF report export; per-class custom transmutation tables in the UI</td></tr>
   </table>
   <footer>Klaro · CS-01 · ELEC 4 Python Case Study · Pangasinan State University · SY 2026-2027</footer>

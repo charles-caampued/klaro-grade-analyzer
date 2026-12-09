@@ -1,0 +1,32 @@
+<style>
+  /* Top bar added when docs/architecture.html is served inside the app.
+     Uses the architecture page's own colour variables, so light and dark mode both match. */
+  .kn-topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font-family: "Manrope", system-ui, sans-serif; }
+  .kn-inner { max-width: 1240px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 20px; }
+  .kn-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; text-decoration: none; letter-spacing: -0.03em; color: var(--ink); }
+  .kn-mark { width: 12px; height: 12px; background: var(--accent); border-radius: 3px; transform: rotate(45deg); }
+  .kn-nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  .kn-nav a { text-decoration: none; padding: 7px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: .9rem; }
+  .kn-nav a:hover { color: var(--ink); background: var(--surface); }
+  .kn-nav a[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .kn-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap > .top .brand { display: none; } /* the app bar already shows the brand */
+  @media (max-width: 640px) { .kn-inner { flex-wrap: wrap; gap: 8px; } .kn-nav { margin-left: 0; width: 100%; } }
+</style>
+<header class="kn-topbar">
+  <div class="kn-inner">
+    <a class="kn-brand" href="{{ user.home_url() if user else '/' }}"><span class="kn-mark" aria-hidden="true"></span>Klaro</a>
+    <nav class="kn-nav" aria-label="Main">
+      {% if user and user.role == 'instructor' %}
+        <a href="/instructor">Classes</a>
+        <a href="/pipeline">Pipeline</a>
+      {% elif user and user.role == 'student' %}
+        <a href="/student">My grades</a>
+      {% endif %}
+      <a href="/architecture" aria-current="page">Architecture</a>
+      <a href="/compare">Compare</a>
+      {% if user %}<a href="/logout">Log out</a>{% else %}<a href="/login">Log in</a>{% endif %}
+    </nav>
+  </div>
+</header>

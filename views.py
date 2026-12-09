@@ -67,7 +67,10 @@ def logout():
 
 @views.get("/architecture")
 def architecture():
+    # docs/architecture.html stays a standalone file for the repo; inside the app
+    # we add the same top navigation bar the other pages have.
     html = (BASE_DIR / "docs" / "architecture.html").read_text(encoding="utf-8")
+    html = html.replace("<body>", "<body>\n" + render_template("_arch_topbar.html"), 1)
     return Response(html, mimetype="text/html")
 
 

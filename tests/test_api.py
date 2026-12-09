@@ -291,6 +291,15 @@ class TestPagesAndErrors(ApiTestCase):
             self.assertEqual(self.client.get(path).status_code, 200, path)
         self.assertEqual(self.client.get("/classes/9999").status_code, 404)
 
+    def test_architecture_page_has_app_navigation(self):
+        html = self.client.get("/architecture").get_data(as_text=True)
+        self.assertIn('class="kn-topbar"', html)
+        self.assertIn('href="/login"', html)
+        self.login()
+        html = self.client.get("/architecture").get_data(as_text=True)
+        self.assertIn('href="/instructor"', html)
+        self.assertIn('href="/pipeline"', html)
+
 
 if __name__ == "__main__":
     unittest.main()
