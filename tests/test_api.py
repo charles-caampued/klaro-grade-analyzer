@@ -287,9 +287,20 @@ class TestPagesAndErrors(ApiTestCase):
         self.login()
         cls = self.ids["class"]
         for path in ("/instructor", f"/classes/{cls}", f"/classes/{cls}/criteria", f"/classes/{cls}/import",
-                     f"/classes/{cls}/stats", "/pipeline", f"/classes/{cls}/template.csv"):
+                     f"/classes/{cls}/stats", f"/classes/{cls}/settings", "/pipeline", f"/classes/{cls}/template.csv"):
             self.assertEqual(self.client.get(path).status_code, 200, path)
         self.assertEqual(self.client.get("/classes/9999").status_code, 404)
+
+    def test_criteria_and_settings_are_separate_pages(self):
+        self.login()
+        cls = self.ids["class"]
+        criteria = self.client.get(f"/classes/{cls}/criteria").get_data(as_text=True)
+        settings = self.client.get(f"/classes/{cls}/settings").get_data(as_text=True)
+        self.assertIn("Grading criteria", criteria)
+        self.assertNotIn('id="settings-form"', criteria)
+        self.assertIn('id="settings-form"', settings)
+        self.assertIn('id="delete-class"', settings)
+        self.assertIn(f'href="/classes/{cls}/settings"', criteria)
 
     def test_architecture_page_has_app_navigation(self):
         html = self.client.get("/architecture").get_data(as_text=True)
