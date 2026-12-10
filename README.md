@@ -29,7 +29,8 @@ Klaro computes class grades from imported scores and shows every student how the
 | Register with separate first, middle, last name and suffix (combined by the server); log in with email or student number | `/register`, `/login` |
 | Class list with averages and failing counts; create class from a standard template | `/instructor` |
 | Class record grid: edit a score inline, grade recomputes immediately; add/remove students | `/classes/<id>` |
-| Grading criteria tree: add/edit/delete components and assessments, weight validation, transmutation setting, delete class | `/classes/<id>/criteria` |
+| Grading criteria tree on its own full-width page: add/edit/delete components and assessments, weight validation | `/classes/<id>/criteria` |
+| Class settings page: subject code, section, term, title, transmutation method, delete class | `/classes/<id>/settings` |
 | CSV import that runs the pipeline and shows each stage with rejected rows | `/classes/<id>/import` |
 | Statistics (mean, median, std. deviation, pass rate), QuickChart grade distribution, CSV report, grade notices | `/classes/<id>/stats` |
 | Student grade list, join class by access code, recursive breakdown | `/student`, `/student/classes/<id>` |
@@ -48,6 +49,10 @@ Klaro computes class grades from imported scores and shows every student how the
 **Grading criteria:** component tree with weights checked at each level
 
 ![Grading criteria tree](docs/screenshots/03-grading-criteria.jpg)
+
+**Class settings:** subject details, transmutation method and delete class, on their own tab
+
+![Class settings page](docs/screenshots/08-class-settings.jpg)
 
 **CSV import:** the pipeline runs stage by stage and lists every rejected row with its reason
 
@@ -277,9 +282,9 @@ Seed: `python -m scripts.seed` (made-up names; every password hashed; it also wr
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-111 tests covering every pipeline stage (positive, negative and boundary cases), the full pipeline run and rollback, all model classes including inherited and overridden methods, every custom exception (`assertRaises`), every API endpoint group (status codes and JSON) with the Flask test client, and the external APIs replaced by `unittest.mock.patch` (success, timeout, non-200). Results: `docs/test-results.txt`. 
+112 tests covering every pipeline stage (positive, negative and boundary cases), the full pipeline run and rollback, all model classes including inherited and overridden methods, every custom exception (`assertRaises`), every API endpoint group (status codes and JSON) with the Flask test client, and the external APIs replaced by `unittest.mock.patch` (success, timeout, non-200). Results: `docs/test-results.txt`. 
 
-![Test run: Ran 111 tests, OK](docs/screenshots/test-results.png)
+![Test run: Ran 112 tests, OK](docs/screenshots/test-results.png)
 
 ## 14. Deployment (Render)
 
@@ -306,7 +311,7 @@ The one-prompt versions are in `ai-slop/` (never deployed): `dashboard_slop.html
 | Accessibility | Placeholder-only inputs, low contrast | Labels, focus styles, live regions |
 | Responsiveness | Fixed 1400 px width | Fluid layout; table scrolls in its frame |
 | Performance | One query per cell | One computation per import, one transaction |
-| Tests | None | 110 unit tests |
+| Tests | None | 112 unit tests |
 | Documentation | None | README, pipeline doc, architecture page |
 
 **Proof with tests:** `python -m unittest discover -s ai-slop -v` runs the same 8 import checks against both versions. The engineered pipeline passes all 8; the slop version fails 6 (over-max score, negative score, text score, blank cell, duplicate row, name with an apostrophe).

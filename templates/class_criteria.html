@@ -29,54 +29,35 @@
 {% endmacro %}
 {% block content %}
 {% include "_class_head.html" %}
-<div class="grid cols-2" style="align-items:start">
-  <section class="card">
-    <h2>Grading criteria</h2>
-    <p class="muted small">Weights at each level must add up to 100%. A component holds either sub-components or assessments. The final grade is computed from the bottom up.</p>
-    {% set top_total = tree.children|sum(attribute='weight') %}
-    {% if tree.children %}
-      <ul class="tree">{% for node in tree.children %}{{ render_node(node, 0) }}{% endfor %}</ul>
-      <p class="small {{ 'muted' if (top_total - 100)|abs < 0.01 else '' }}" {% if (top_total - 100)|abs >= 0.01 %}style="color:var(--danger)"{% endif %}>Top level total: <strong>{{ '%g'|format(top_total) }}%</strong></p>
-    {% else %}
-      <div class="empty">No criteria yet. Add a top-level component such as "Midterm".</div>
-    {% endif %}
+<section class="card">
+  <div class="page-head" style="margin-bottom:8px">
+    <div>
+      <h2>Grading criteria</h2>
+      <p class="muted small" style="margin:0">Weights at each level must add up to 100%. A component holds either sub-components or assessments. The final grade is computed from the bottom up.</p>
+    </div>
     <button class="btn" data-add-child="" data-name="the top level">+ Top-level component</button>
-  </section>
+  </div>
 
-  <section>
-    <div class="card" id="editor" hidden>
-      <h2 id="editor-title">Edit</h2>
-      <form id="editor-form" novalidate>
+  <div class="card editor-card" id="editor" hidden>
+    <h2 id="editor-title">Edit</h2>
+    <form id="editor-form" novalidate>
+      <div class="form-row">
         <div class="field"><label for="e-name" id="e-name-label">Name</label><input id="e-name" name="name" required></div>
         <div class="field"><label for="e-number" id="e-number-label">Weight (%)</label><input id="e-number" name="number" inputmode="decimal" required></div>
-        <div style="display:flex;gap:8px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="editor-cancel">Cancel</button></div>
-      </form>
-    </div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="editor-cancel">Cancel</button></div>
+    </form>
+  </div>
 
-    <div class="card">
-      <h2>Class settings</h2>
-      <form id="settings-form" novalidate>
-        <div class="form-row">
-          <div class="field"><label for="s-code">Subject code</label><input id="s-code" name="code" value="{{ cls.code }}"></div>
-          <div class="field"><label for="s-section">Section</label><input id="s-section" name="section" value="{{ cls.section }}"></div>
-        </div>
-        <div class="field"><label for="s-title">Descriptive title</label><input id="s-title" name="title" value="{{ cls.title }}"></div>
-        <div class="form-row">
-          <div class="field"><label for="s-term">Term</label><input id="s-term" name="term" value="{{ cls.term }}"></div>
-          <div class="field"><label for="s-trans">Transmutation</label>
-            <select id="s-trans" name="transmutation">
-              <option value="table" {% if cls.transmutation == 'table' %}selected{% endif %}>Direct table (75% = 3.00)</option>
-              <option value="base50" {% if cls.transmutation == 'base50' %}selected{% endif %}>Base-50 (50% raw = 3.00)</option>
-            </select></div>
-        </div>
-        <button class="btn primary" type="submit">Save settings</button>
-      </form>
-      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-      <button class="btn danger" id="delete-class">Delete this class</button>
-      <p class="hint">Deletes the class record, its criteria, scores and grades. This cannot be undone.</p>
-    </div>
-  </section>
-</div>
+  {% set top_total = tree.children|sum(attribute='weight') %}
+  {% if tree.children %}
+    <ul class="tree criteria-tree">{% for node in tree.children %}{{ render_node(node, 0) }}{% endfor %}</ul>
+    <p class="small {{ 'muted' if (top_total - 100)|abs < 0.01 else '' }}" {% if (top_total - 100)|abs >= 0.01 %}style="color:var(--danger)"{% endif %}>Top level total: <strong>{{ '%g'|format(top_total) }}%</strong></p>
+  {% else %}
+    <div class="empty">No criteria yet. Add a top-level component such as "Midterm".</div>
+  {% endif %}
+  <p class="hint">Class details and the transmutation method are on the <a href="/classes/{{ cls.id }}/settings">Settings</a> tab.</p>
+</section>
 {% endblock %}
 {% block scripts %}
 <script>
@@ -136,20 +117,6 @@ document.querySelectorAll("[data-delete-assessment]").forEach(b => b.addEventLis
       catch (err) { Klaro.toast(err.message, "error"); }
     }))));
 
-const settings = document.getElementById("settings-form");
-settings.addEventListener("submit", (e) => {
-  e.preventDefault();
-  Klaro.withBusy(settings.querySelector("button"), async () => {
-    try { await Klaro.api("PUT", `/api/classes/${classId}`, Klaro.formData(settings)); Klaro.toast("Settings saved. Grades recomputed."); setTimeout(() => location.reload(), 700); }
-    catch (err) { Klaro.showFormError(settings, err.message); }
-  });
-});
-document.getElementById("delete-class").addEventListener("click", (e) =>
-  Klaro.confirmThen("Delete this whole class? This cannot be undone.", () =>
-    Klaro.withBusy(e.currentTarget, async () => {
-      try { await Klaro.api("DELETE", `/api/classes/${classId}`); window.location = "/instructor"; }
-      catch (err) { Klaro.toast(err.message, "error"); }
-    })));
 const flash = sessionStorage.getItem("klaro-flash");
 if (flash) { sessionStorage.removeItem("klaro-flash"); Klaro.toast(flash); }
 </script>

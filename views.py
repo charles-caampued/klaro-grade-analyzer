@@ -116,6 +116,15 @@ def class_criteria(class_id):
                            tab="criteria")
 
 
+@views.get("/classes/<int:class_id>/settings")
+@instructor_page
+def class_settings(class_id):
+    class_row = instructor_class_or_404(class_id)
+    _, tree = load_tree(get_db(), class_id)
+    return render_template("class_settings.html", cls=class_row, problem=config_problem(tree),
+                           tab="settings")
+
+
 @views.get("/classes/<int:class_id>/import")
 @instructor_page
 def class_import(class_id):
