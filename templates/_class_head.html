@@ -7,8 +7,9 @@
 </div>
 <nav class="tabs" aria-label="Class sections">
   <a href="/classes/{{ cls.id }}" {% if tab == 'record' %}aria-current="page"{% endif %}>Class record</a>
-  <a href="/classes/{{ cls.id }}/criteria" {% if tab == 'criteria' %}aria-current="page"{% endif %}>Criteria & settings</a>
+  <a href="/classes/{{ cls.id }}/criteria" {% if tab == 'criteria' %}aria-current="page"{% endif %}>Grading criteria</a>
   <a href="/classes/{{ cls.id }}/import" {% if tab == 'import' %}aria-current="page"{% endif %}>Import CSV</a>
   <a href="/classes/{{ cls.id }}/stats" {% if tab == 'stats' %}aria-current="page"{% endif %}>Stats & notices</a>
+  <a href="/classes/{{ cls.id }}/settings" {% if tab == 'settings' %}aria-current="page"{% endif %}>Settings</a>
 </nav>
 {% if problem %}<div class="alert warn" role="status"><strong>Grades are on hold.</strong> {{ problem }} <a href="/classes/{{ cls.id }}/criteria">Fix the criteria</a></div>{% endif %}

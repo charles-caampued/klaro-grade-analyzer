@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} settings{% endblock %}
+{% block content %}
+{% include "_class_head.html" %}
+<section class="card">
+  <h2>Class settings</h2>
+  <p class="muted small">Changing the transmutation method recomputes every grade in this class right away.</p>
+  <form id="settings-form" novalidate>
+    <div class="form-row">
+      <div class="field"><label for="s-code">Subject code</label><input id="s-code" name="code" value="{{ cls.code }}"></div>
+      <div class="field"><label for="s-section">Section</label><input id="s-section" name="section" value="{{ cls.section }}"></div>
+      <div class="field"><label for="s-term">Term</label><input id="s-term" name="term" value="{{ cls.term }}"></div>
+    </div>
+    <div class="field"><label for="s-title">Descriptive title</label><input id="s-title" name="title" value="{{ cls.title }}"></div>
+    <div class="field"><label for="s-trans">Transmutation</label>
+      <select id="s-trans" name="transmutation">
+        <option value="table" {% if cls.transmutation == 'table' %}selected{% endif %}>Direct table (75% = 3.00)</option>
+        <option value="base50" {% if cls.transmutation == 'base50' %}selected{% endif %}>Base-50 (50% raw = 3.00)</option>
+      </select>
+      <div class="hint">Direct table: 97&ndash;100 = 1.00 &hellip; 75 = 3.00, below 75 = 5.00. Base-50: percentage &divide; 2 + 50, then the same table.</div>
+    </div>
+    <button class="btn primary" type="submit">Save settings</button>
+  </form>
+</section>
+
+<section class="card danger-zone">
+  <h2>Delete class</h2>
+  <p class="muted small">Deletes the class record, its criteria, scores and grades. This cannot be undone.</p>
+  <button class="btn danger" id="delete-class">Delete this class</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const classId = {{ cls.id }};
+const settings = document.getElementById("settings-form");
+settings.addEventListener("submit", (e) => {
+  e.preventDefault();
+  Klaro.withBusy(settings.querySelector("button"), async () => {
+    try { await Klaro.api("PUT", `/api/classes/${classId}`, Klaro.formData(settings)); Klaro.toast("Settings saved. Grades recomputed."); setTimeout(() => location.reload(), 700); }
+    catch (err) { Klaro.showFormError(settings, err.message); }
+  });
+});
+document.getElementById("delete-class").addEventListener("click", (e) =>
+  Klaro.confirmThen("Delete this whole class? This cannot be undone.", () =>
+    Klaro.withBusy(e.currentTarget, async () => {
+      try { await Klaro.api("DELETE", `/api/classes/${classId}`); window.location = "/instructor"; }
+      catch (err) { Klaro.toast(err.message, "error"); }
+    })));
+</script>
+{% endblock %}
