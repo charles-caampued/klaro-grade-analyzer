@@ -15,6 +15,7 @@ test_import_good_file (test_api.TestImportsGradesNotices.test_import_good_file) 
 test_notices_are_simulated_without_key (test_api.TestImportsGradesNotices.test_notices_are_simulated_without_key) ... ok
 test_pipeline_runs_validation_and_privacy (test_api.TestImportsGradesNotices.test_pipeline_runs_validation_and_privacy) ... ok
 test_architecture_page_has_app_navigation (test_api.TestPagesAndErrors.test_architecture_page_has_app_navigation) ... ok
+test_criteria_and_settings_are_separate_pages (test_api.TestPagesAndErrors.test_criteria_and_settings_are_separate_pages) ... ok
 test_pages_render (test_api.TestPagesAndErrors.test_pages_render) ... ok
 test_unknown_api_route_is_json (test_api.TestPagesAndErrors.test_unknown_api_route_is_json) ... ok
 test_enroll_duplicate_and_remove (test_api.TestScoresAndRoster.test_enroll_duplicate_and_remove) ... ok
@@ -111,6 +112,6 @@ test_remarks (test_transmute.TestTableTransmuter.test_remarks) ... ok
 test_top_band (test_transmute.TestTableTransmuter.test_top_band) ... ok
 
 ----------------------------------------------------------------------
-Ran 111 tests in 2.603s
+Ran 112 tests in 2.575s
 
 OK
